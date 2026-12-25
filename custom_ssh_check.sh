@@ -1,47 +1,49 @@
 #!/bin/bash
+#
+# Lo ejecuta PAM (pam_exec) en cada conexión SSH y decide si el usuario entra.
+# Salir con 0 permite el acceso; con cualquier otro valor lo deniega.
 
-# Archivo con la lista de usuarios bloqueados
-BLOQUEADOS_FILE="/etc/security/bloqueados.txt"
+DIRECTORIO="/etc/security"
+MODO_SEGURO_FILE="$DIRECTORIO/seguro.txt"
+BLOQUEADOS_FILE="$DIRECTORIO/bloqueados.txt"
+PENDIENTES_FILE="$DIRECTORIO/pendientes.txt"
 
-# Archivo que indica si el servidor está en modo seguro
-MODO_SEGURO_FILE="/etc/security/seguro.txt"
+# Comprueba si el usuario tiene una entrada "usuario:valor" en el fichero.
+# Compara el texto exacto: PAM_USER lo escribe quien intenta conectarse.
+en_lista() {
+    local nombre
+    [ -r "$1" ] || return 1
+    while IFS=: read -r nombre _ || [ -n "$nombre" ]; do
+        [ "$nombre" = "$PAM_USER" ] && return 0
+    done < "$1"
+    return 1
+}
 
-# Archivo donde se almacenan usuarios en espera de aprobación
-PENDIENTES_FILE="/etc/security/pendientes.txt"
-
-# Obtener el nombre del usuario que intenta conectarse
-USER_NAME="$PAM_USER"
-
-# Si existe el archivo de modo seguro y NO es root, bloquear
-if [ -f "$MODO_SEGURO_FILE" ] && [ "$USER_NAME" != "root" ]; then
-    echo "********************************"
-    echo "** EL SERVIDOR ESTÁ BLOQUEADO **"
-    echo "********************************"
-    echo "Por motivos de seguridad, el servidor está actualmente bloqueado."
-    echo "Contacte con el equipo de sistemas."
+denegar() {
+    printf '%s\n' \
+        "****************************************************************" \
+        "  $1" \
+        "  $2" \
+        "****************************************************************"
     exit 1
+}
+
+# root entra siempre, para no perder el control del servidor.
+[ "$PAM_USER" = "root" ] && exit 0
+
+# El modo seguro está activo si el fichero tiene contenido. Vacío no cuenta.
+if [ -s "$MODO_SEGURO_FILE" ]; then
+    denegar "EL SERVIDOR ESTÁ BLOQUEADO" "Contacte con el equipo de sistemas."
 fi
 
-# Verificar si el usuario está bloqueado
-# Asumimos que en bloqueados.txt cada línea tiene el formato usuario:IP
-# Pero como queremos bloquear al usuario en cualquier IP, basta con buscar "usuario:"
-if grep -q "^${USER_NAME}:" "$BLOQUEADOS_FILE" 2>/dev/null; then
-    echo "****************************************************************"
-    echo "**  EL ADMINISTRADOR DEL SERVICIO HA BLOQUEADO ESTA CONEXIÓN  **"
-    echo "****************************************************************"
-    echo "Contacte con el departamento de sistemas para más información."
-    exit 1
+if en_lista "$BLOQUEADOS_FILE"; then
+    denegar "EL ADMINISTRADOR HA BLOQUEADO ESTA CONEXIÓN" \
+        "Contacte con el equipo de sistemas para más información."
 fi
 
-# Verificar si el usuario está en la lista de espera de aprobación
-# Igual que bloqueados, pendientes.txt tiene líneas tipo usuario:IP
-if grep -q "^${USER_NAME}:" "$PENDIENTES_FILE" 2>/dev/null; then
-    echo "**************************************************************"
-    echo "**  EL ADMINISTRADOR DEBE ACEPTAR ESTA CONEXIÓN.            **"
-    echo "**  MANTÉNGASE A LA ESPERA...                               **"
-    echo "**************************************************************"
-    exit 1
+if en_lista "$PENDIENTES_FILE"; then
+    denegar "EL ADMINISTRADOR DEBE ACEPTAR ESTA CONEXIÓN" \
+        "Espere a que la apruebe y vuelva a intentarlo."
 fi
 
-# Si no hay restricciones, permitir el acceso
 exit 0

@@ -1,0 +1,14 @@
+[Unit]
+Description=Bot de Telegram para vigilar los accesos SSH
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+EnvironmentFile=/etc/telegram-bot.env
+ExecStart=/opt/telegram-bot/venv/bin/python /opt/telegram-bot/bot.py
+Restart=always
+RestartSec=5
+User=root
+
+[Install]
+WantedBy=multi-user.target
