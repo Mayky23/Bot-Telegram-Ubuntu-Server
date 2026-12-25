@@ -1,5 +1,10 @@
 # 🚀 Bot de Telegram para Monitorización y Seguridad en Ubuntu Server
 
+![License](https://img.shields.io/badge/license-MIT-green)
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![Telegram](https://img.shields.io/badge/Telegram-Bot-26A5E4?logo=telegram&logoColor=white)
+![Version](https://img.shields.io/badge/version-1.0.0-blue)
+
 Este proyecto implementa un bot de Telegram diseñado para monitorear, gestionar y reforzar la seguridad de un servidor Ubuntu. Proporciona herramientas avanzadas de supervisión y control en tiempo real a través de comandos de Telegram.
 
 ## 🛠 Funcionalidades principales
@@ -39,3 +44,9 @@ Este proyecto implementa un bot de Telegram diseñado para monitorear, gestionar
 | `/top_procesos`     | Muestra los procesos que más consumen recursos |
 | `/recursos`        | Muestra información sobre CPU, RAM y disco |
 | `/usuarios`        | Lista usuarios conectados |
+
+---
+
+## Licencia
+
+Distribuido bajo licencia [MIT](LICENSE). © 2026 Miguel Ángel Roldán de Haro ([Mayky23](https://github.com/Mayky23)).
